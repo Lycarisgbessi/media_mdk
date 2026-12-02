@@ -24,6 +24,7 @@ import {
   Settings,
   Tv,
   Users,
+  UserRound,
   Zap,
   type LucideIcon,
 } from 'lucide-react'
@@ -57,6 +58,7 @@ import AdminAds from './AdminAds'
 import AdminContact from './AdminContact'
 import AdminUsers from './AdminUsers'
 import AdminSettings from './AdminSettings'
+import AdminAccount from './AdminAccount'
 import AdminPages from './AdminPages'
 import AdminAudit from './AdminAudit'
 import AdminBackup from './AdminBackup'
@@ -81,6 +83,7 @@ const ALL_ROLES: string[] = [
 
 export const ADMIN_SECTIONS: SectionDef[] = [
   { key: 'dashboard', label: 'Tableau de bord', icon: LayoutDashboard, roles: ALL_ROLES },
+  { key: 'account', label: 'Mon compte', icon: UserRound, roles: ALL_ROLES },
   { key: 'articles', label: 'Articles', icon: Newspaper, roles: ['admin', 'editor_in_chief', 'journalist'] },
   { key: 'categories', label: 'Rubriques', icon: FolderTree, roles: ['admin', 'editor_in_chief'] },
   { key: 'fm', label: 'Radio FM', icon: Radio, roles: ['admin', 'editor_in_chief', 'audio_producer'] },
@@ -218,7 +221,7 @@ export default function AdminShell() {
         M
       </div>
       <div className="leading-tight">
-        <p className="text-sm font-bold">{session ? 'Média' : 'Média'} — Admin</p>
+        <p className="text-sm font-bold">MDK Guinée — Admin</p>
         <p className="text-[11px] text-muted-foreground">Espace rédaction</p>
       </div>
     </div>
@@ -246,6 +249,8 @@ export default function AdminShell() {
       )
     }
     switch (currentSection) {
+      case 'account':
+        return <AdminAccount />
       case 'articles':
         return <AdminArticles />
       case 'categories':
@@ -349,6 +354,10 @@ export default function AdminShell() {
                     <p className="truncate text-xs font-normal text-muted-foreground">{session.email}</p>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
+                  <DropdownMenuItem onSelect={() => navigate({ name: 'admin', section: 'account' })}>
+                    <UserRound className="mr-2 h-4 w-4" aria-hidden="true" />
+                    Mon compte
+                  </DropdownMenuItem>
                   <DropdownMenuItem
                     className="text-rouge focus:text-rouge"
                     disabled={loggingOut}

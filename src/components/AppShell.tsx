@@ -24,7 +24,6 @@ import { AdSlotView, invalidateAdCache } from '@/components/public/AdSlotView'
 import type { AdCreativePayload } from '@/lib/types'
 import { AudioMiniPlayer } from '@/components/public/AudioMiniPlayer'
 import { SearchOverlay } from '@/components/public/SearchOverlay'
-import { LoginView } from '@/components/public/LoginView'
 import { HomeView } from '@/components/public/HomeView'
 import { CategoryView } from '@/components/public/CategoryView'
 import { ArticleView } from '@/components/public/ArticleView'
@@ -39,7 +38,6 @@ import { AuthorView } from '@/components/public/AuthorView'
 import { TagView } from '@/components/public/TagView'
 import { ContactView } from '@/components/public/ContactView'
 import { PageView } from '@/components/public/PageView'
-import AdminShell from '@/components/admin/AdminShell'
 
 // ---------- Bandeau publicitaire collant mobile (slot mobile_sticky) ----------
 
@@ -212,6 +210,7 @@ const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffec
 
 export default function AppShell() {
   const view = useAppStore((s) => s.view)
+  const navigate = useAppStore((s) => s.navigate)
   const previousViewName = useAppStore((s) => s.previousView?.name ?? null)
   const settings = useAppStore((s) => s.settings)
   const setSiteData = useAppStore((s) => s.setSiteData)
@@ -225,6 +224,13 @@ export default function AppShell() {
   useIsomorphicLayoutEffect(() => {
     restoreView()
   }, [restoreView])
+
+  // L'espace pro n'est accessible que via la route dédiée /admin : si une
+  // vue pro se retrouve malgré tout dans le store côté site public, on
+  // revient à l'accueil immédiatement.
+  useEffect(() => {
+    if (view.name === 'admin' || view.name === 'login') navigate({ name: 'home' })
+  }, [view.name, navigate])
 
   // Synchronisation dashboard → site : en quittant l'espace pro (admin ou
   // login) pour revenir sur le site public, on vide le cache des créatives
@@ -293,17 +299,6 @@ export default function AppShell() {
     document.title = `${name} — ${settings?.slogan || "L'info qui nous rapproche"}`
   }, [view, settings])
 
-  // Espace pro (admin / login) : rendu plein écran sans en-tête public
-  if (view.name === 'admin') {
-    return (
-      <>
-        <AdminShell />
-        {/* Le lecteur audio reste monté : l'écoute continue depuis le back-office */}
-        <AudioMiniPlayer />
-      </>
-    )
-  }
-  if (view.name === 'login') return <LoginView />
   if (!settings) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-background">

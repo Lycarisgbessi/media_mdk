@@ -19,7 +19,7 @@ import type { UserPayload } from '@/lib/types'
 const DEMO_ACCOUNTS =
   'admin@mdkguinee.info / redaction@media.fr / journaliste@media.fr / fm@media.fr / tv@media.fr / moderation@media.fr / pub@media.fr'
 
-export function LoginView() {
+export function LoginView({ embedded = false }: { embedded?: boolean } = {}) {
   const setSession = useAppStore((s) => s.setSession)
   const navigate = useAppStore((s) => s.navigate)
   const { toast } = useToast()
@@ -72,7 +72,9 @@ export function LoginView() {
   const finishLogin = (user: UserPayload) => {
     setSession(user)
     toast({ title: `Bienvenue ${user.firstName} !` })
-    navigate({ name: 'admin' })
+    // Mode intégré (/admin) : AdminEntry bascule vers le tableau de bord
+    // dès que la session est posée — on ne touche pas à la vue publique.
+    if (!embedded) navigate({ name: 'admin' })
   }
 
   return (

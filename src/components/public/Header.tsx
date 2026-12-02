@@ -17,7 +17,6 @@ import {
   Instagram,
   Landmark,
   Linkedin,
-  Lock,
   Menu,
   MicVocal,
   Moon,
@@ -379,16 +378,6 @@ export function Header() {
             )}
           </Button>
 
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => navigate({ name: 'admin' })}
-            className="ml-1 hidden min-h-[40px] gap-1.5 rounded-full px-4 text-xs font-semibold uppercase tracking-wide md:inline-flex"
-          >
-            <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-            Espace pro
-          </Button>
-
           {/* Menu mobile */}
           <Button
             variant="ghost"
@@ -531,19 +520,8 @@ export function Header() {
                     Directs
                   </button>
                 )}
-                <button
-                  type="button"
-                  onClick={() => { setMenuOpen(false); navigate({ name: 'admin' }) }}
-                  className="flex min-h-[48px] w-full items-center gap-3 rounded-lg px-2 text-left text-sm font-semibold transition-colors hover:bg-muted"
-                >
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-                    <Lock className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                  Espace pro
-                </button>
               </div>
             </nav>
-
             {socialLinks.length > 0 && (
               <div className="border-t p-4">
                 <p className="pb-2 text-[11px] font-bold uppercase tracking-widest text-muted-foreground">Suivez-nous</p>

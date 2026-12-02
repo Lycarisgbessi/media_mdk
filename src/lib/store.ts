@@ -76,7 +76,11 @@ export const useAppStore = create<AppState>((set, get) => ({
       const saved = sessionStorage.getItem('media-view')
       if (!saved) return
       const parsed = JSON.parse(saved) as View
-      if (parsed && typeof parsed.name === 'string' && parsed.name !== 'home') {
+      // L'espace pro n'est accessible que via /admin : jamais restauré sur le site public.
+      if (
+        parsed && typeof parsed.name === 'string' &&
+        parsed.name !== 'home' && parsed.name !== 'admin' && parsed.name !== 'login'
+      ) {
         set({ view: parsed })
       }
     } catch {
