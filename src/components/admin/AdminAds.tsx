@@ -18,6 +18,7 @@ import {
   Percent,
   Plus,
   Trash2,
+  Video,
 } from 'lucide-react'
 import { api } from '@/lib/api-client'
 import type { AdCreativePayload, AdSlotPayload } from '@/lib/types'
@@ -196,8 +197,9 @@ interface CreativeForm {
   name: string
   slotId: string
   advertiserId: string
-  format: 'image' | 'html'
+  format: 'image' | 'video' | 'html'
   imageUrl: string
+  videoUrl: string
   htmlCode: string
   linkUrl: string
   weight: string
@@ -213,6 +215,7 @@ const EMPTY_CREATIVE: CreativeForm = {
   advertiserId: '',
   format: 'image',
   imageUrl: '',
+  videoUrl: '',
   htmlCode: '',
   linkUrl: '',
   weight: '1',
@@ -252,8 +255,9 @@ function CreativesTab({
       slotId: c.slotId,
       advertiserId: c.advertiserId ?? '',
       // HTML prioritaire si présent (une créative peut avoir les deux via l'API)
-      format: c.htmlCode ? 'html' : 'image',
+      format: c.htmlCode ? 'html' : c.videoUrl ? 'video' : 'image',
       imageUrl: c.imageUrl ?? '',
+      videoUrl: c.videoUrl ?? '',
       htmlCode: c.htmlCode ?? '',
       linkUrl: c.linkUrl ?? '',
       weight: String(c.weight ?? 1),
@@ -277,6 +281,10 @@ function CreativesTab({
       toast({ title: 'URL de l’image requise', variant: 'destructive' })
       return
     }
+    if (form.format === 'video' && !form.videoUrl.trim()) {
+      toast({ title: 'URL de la vidéo requise (MP4, WebM…)', variant: 'destructive' })
+      return
+    }
     if (form.format === 'html' && !form.htmlCode.trim()) {
       toast({ title: 'Code HTML requis', variant: 'destructive' })
       return
@@ -288,6 +296,7 @@ function CreativesTab({
       slotId: form.slotId,
       advertiserId: form.advertiserId || null,
       imageUrl: form.format === 'image' ? form.imageUrl.trim() || null : null,
+      videoUrl: form.format === 'video' ? form.videoUrl.trim() || null : null,
       htmlCode: form.format === 'html' ? form.htmlCode : null,
       // Le lien est utilisé par les deux formats (une créative HTML peut aussi cliquer)
       linkUrl: form.linkUrl.trim() || null,
@@ -376,7 +385,7 @@ function CreativesTab({
                       ) : (
                         <Code2 className="h-3 w-3" aria-hidden="true" />
                       )}
-                      {c.imageUrl ? 'Image' : 'HTML'}
+                      {c.videoUrl ? 'Vidéo' : c.imageUrl ? 'Image' : 'HTML'}
                     </Badge>
                   </TableCell>
                   <TableCell className="hidden sm:table-cell tabular-nums">{c.weight}</TableCell>
@@ -482,7 +491,7 @@ function CreativesTab({
 
             <div className="space-y-1.5 sm:col-span-2">
               <Label>Format</Label>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-3 gap-2">
                 <Button
                   type="button"
                   variant={form.format === 'image' ? 'default' : 'outline'}
@@ -494,6 +503,15 @@ function CreativesTab({
                 </Button>
                 <Button
                   type="button"
+                  variant={form.format === 'video' ? 'default' : 'outline'}
+                  className="min-h-[44px]"
+                  onClick={() => set('format', 'video')}
+                >
+                  <Video className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                  Vidéo
+                </Button>
+                <Button
+                  type="button"
                   variant={form.format === 'html' ? 'default' : 'outline'}
                   className="min-h-[44px]"
                   onClick={() => set('format', 'html')}
@@ -502,6 +520,13 @@ function CreativesTab({
                   HTML
                 </Button>
               </div>
+              <p className="text-xs text-muted-foreground">
+                {form.format === 'image'
+                  ? 'Image fixe ou GIF animé (JPG, PNG, WebP, GIF…).'
+                  : form.format === 'video'
+                    ? 'Vidéo en boucle (MP4, WebM…) — l’image sert éventuellement de vignette de départ.'
+                    : 'Code HTML libre (iframe, script tiers…).'}
+              </p>
             </div>
 
             {form.format === 'image' ? (
@@ -517,7 +542,7 @@ function CreativesTab({
                 </div>
                 <div className="sm:col-span-2">
                   {form.imageUrl.trim() ? (
-                     
+
                     <img
                       src={form.imageUrl.trim()}
                       alt="Aperçu de la création"
@@ -526,6 +551,53 @@ function CreativesTab({
                   ) : (
                     <p className="rounded-lg border border-dashed p-3 text-center text-xs text-muted-foreground">
                       Aperçu de l’image
+                    </p>
+                  )}
+                </div>
+                <div className="space-y-1.5 sm:col-span-2">
+                  <Label htmlFor="creative-link">Lien de destination</Label>
+                  <Input
+                    id="creative-link"
+                    value={form.linkUrl}
+                    onChange={(e) => set('linkUrl', e.target.value)}
+                    placeholder="https://annonceur.example"
+                  />
+                </div>
+              </>
+            ) : form.format === 'video' ? (
+              <>
+                <div className="space-y-1.5 sm:col-span-2">
+                  <Label htmlFor="creative-video">URL de la vidéo (MP4, WebM…)</Label>
+                  <Input
+                    id="creative-video"
+                    value={form.videoUrl}
+                    onChange={(e) => set('videoUrl', e.target.value)}
+                    placeholder="https://…/bandeau.mp4"
+                  />
+                </div>
+                <div className="space-y-1.5 sm:col-span-2">
+                  <Label htmlFor="creative-video-poster">Vignette de départ (optionnel)</Label>
+                  <Input
+                    id="creative-video-poster"
+                    value={form.imageUrl}
+                    onChange={(e) => set('imageUrl', e.target.value)}
+                    placeholder="https://…/vignette.jpg"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  {form.videoUrl.trim() ? (
+                    <video
+                      src={form.videoUrl.trim()}
+                      poster={form.imageUrl.trim() || undefined}
+                      muted
+                      loop
+                      autoPlay
+                      playsInline
+                      className="max-h-40 w-auto rounded-lg border"
+                    />
+                  ) : (
+                    <p className="rounded-lg border border-dashed p-3 text-center text-xs text-muted-foreground">
+                      Aperçu de la vidéo (lecture en boucle, sans son)
                     </p>
                   )}
                 </div>

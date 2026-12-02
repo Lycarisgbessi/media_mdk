@@ -314,6 +314,7 @@ export interface AdCreativePayload {
   advertiserName?: string | null
   name: string
   imageUrl?: string | null
+  videoUrl?: string | null
   htmlCode?: string | null
   linkUrl?: string | null
   weight: number

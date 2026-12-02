@@ -128,6 +128,47 @@ export function AdSlotView({ slot, className, minHeight = 120, hideWhenEmpty = f
         </div>
       )
     }
+    // Créative vidéo : lecture automatique en boucle, sans son (bandeau)
+    if (creative.videoUrl) {
+      const video = (
+        <video
+          src={creative.videoUrl}
+          poster={creative.imageUrl ?? undefined}
+          muted
+          loop
+          autoPlay
+          playsInline
+          aria-label={creative.name || 'Publicité'}
+          className={cn('w-full rounded-lg bg-black', maxHeight ? 'object-cover' : 'h-auto')}
+          style={maxHeight ? { height: maxHeight } : { minHeight }}
+        />
+      )
+      if (creative.linkUrl) {
+        return (
+          <a
+            href={creative.linkUrl}
+            target={isExternal ? '_blank' : undefined}
+            rel="noopener noreferrer"
+            onClick={(e) => {
+              trackClick()
+              if (!isExternal) {
+                e.preventDefault()
+                navigateFromPath(creative.linkUrl)
+              }
+            }}
+            className={cn('block', className)}
+            data-slot={slot}
+          >
+            {video}
+          </a>
+        )
+      }
+      return (
+        <div className={cn('block cursor-pointer', className)} onClick={trackClick} data-slot={slot}>
+          {video}
+        </div>
+      )
+    }
     // Créative image — hauteur réservée pour limiter le décalage de mise
     // en page ; hauteur fixe avec recadrage si maxHeight est imposé.
     const img = (

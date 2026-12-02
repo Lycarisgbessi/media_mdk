@@ -376,6 +376,7 @@ model AdCreative {
   advertiser   Advertiser? @relation(fields: [advertiserId], references: [id])
   name         String
   imageUrl     String?
+  videoUrl     String?
   htmlCode     String?
   linkUrl      String?
   weight       Int        @default(1)

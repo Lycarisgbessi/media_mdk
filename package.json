@@ -50,6 +50,7 @@
     "@reactuses/core": "^6.0.5",
     "@tanstack/react-query": "^5.82.0",
     "@tanstack/react-table": "^8.21.3",
+    "@tiptap/extension-highlight": "^3.35.0",
     "@tiptap/extension-image": "^3.33.1",
     "@tiptap/extension-placeholder": "^3.33.1",
     "@tiptap/extension-youtube": "^3.33.1",

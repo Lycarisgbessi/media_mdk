@@ -19,12 +19,14 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { EditorContent, useEditor, type Editor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import Image from '@tiptap/extension-image'
+import Highlight from '@tiptap/extension-highlight'
 import Youtube from '@tiptap/extension-youtube'
 import Placeholder from '@tiptap/extension-placeholder'
 import {
   Bold,
   Heading2,
   Heading3,
+  Highlighter,
   ImagePlus,
   Italic,
   Link2,
@@ -33,6 +35,7 @@ import {
   Mic,
   Quote,
   Redo2,
+  Strikethrough,
   Underline as UnderlineIcon,
   Undo2,
   Youtube as YoutubeIcon,
@@ -113,6 +116,7 @@ export function RichEditor({
         heading: { levels: [2, 3] },
       }),
       Image.configure({ inline: false, allowBase64: false }),
+      Highlight.configure({ multicolor: false }),
       Youtube.configure({
         controls: true,
         nocookie: true,
@@ -243,6 +247,8 @@ export function RichEditor({
         {btn('bold', 'Gras', 'Gras (Ctrl+B)', editor?.isActive('bold') ?? false, () => editor?.chain().focus().toggleBold().run(), Bold)}
         {btn('italic', 'Italique', 'Italique (Ctrl+I)', editor?.isActive('italic') ?? false, () => editor?.chain().focus().toggleItalic().run(), Italic)}
         {btn('underline', 'Souligné', 'Souligné (Ctrl+U)', editor?.isActive('underline') ?? false, () => editor?.chain().focus().toggleUnderline().run(), UnderlineIcon)}
+        {btn('strike', 'Barré', 'Barré (Ctrl+Shift+X)', editor?.isActive('strike') ?? false, () => editor?.chain().focus().toggleStrike().run(), Strikethrough)}
+        {btn('highlight', 'Surligné', 'Surligner (Ctrl+Shift+H)', editor?.isActive('highlight') ?? false, () => editor?.chain().focus().toggleHighlight().run(), Highlighter)}
         <span className="mx-1 hidden h-5 w-px bg-border sm:block" aria-hidden="true" />
         {btn('h2', 'Intertitre', 'Intertitre (grand titre de section)', editor?.isActive('heading', { level: 2 }) ?? false, () => editor?.chain().focus().toggleHeading({ level: 2 }).run(), Heading2)}
         {btn('h3', 'Sous-titre', 'Sous-titre de section', editor?.isActive('heading', { level: 3 }) ?? false, () => editor?.chain().focus().toggleHeading({ level: 3 }).run(), Heading3)}

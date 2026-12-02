@@ -17,6 +17,7 @@ const updateSchema = z
     slotId: z.string().min(1, 'Emplacement invalide').optional(),
     advertiserId: z.string().nullish(),
     imageUrl: z.string().nullish(),
+    videoUrl: z.string().nullish(),
     htmlCode: z.string().nullish(),
     linkUrl: z.string().nullish(),
     weight: z.number().int().min(1, 'Poids minimum : 1').max(100).optional(),
@@ -59,6 +60,7 @@ export async function PUT(request: Request, ctx: { params: Promise<{ id: string 
   if (data.slotId !== undefined) patch.slotId = data.slotId
   if (data.advertiserId !== undefined) patch.advertiserId = data.advertiserId
   if (data.imageUrl !== undefined) patch.imageUrl = data.imageUrl
+  if (data.videoUrl !== undefined) patch.videoUrl = data.videoUrl
   if (data.htmlCode !== undefined) patch.htmlCode = data.htmlCode
   if (data.linkUrl !== undefined) patch.linkUrl = data.linkUrl
   if (data.weight !== undefined) patch.weight = data.weight
@@ -76,7 +78,7 @@ export async function PUT(request: Request, ctx: { params: Promise<{ id: string 
   })
 
   // Garde-fou : une créative active doit toujours avoir un visuel
-  if (creative.active && !creative.imageUrl && !creative.htmlCode) {
+  if (creative.active && !creative.imageUrl && !creative.videoUrl && !creative.htmlCode) {
     await db.adCreative.update({ where: { id: creative.id }, data: { active: false } })
   }
 

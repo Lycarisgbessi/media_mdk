@@ -15,6 +15,7 @@ const createSchema = z
     slotId: z.string().min(1, 'Emplacement requis'),
     advertiserId: z.string().nullish(),
     imageUrl: z.string().nullish(),
+    videoUrl: z.string().nullish(),
     htmlCode: z.string().nullish(),
     linkUrl: z.string().nullish(),
     weight: z.number().int().min(1, 'Poids minimum : 1').max(100).optional(),
@@ -23,9 +24,9 @@ const createSchema = z
     endsAt: zDateIn,
   })
   .superRefine((v, ctx) => {
-    // Une créative doit être une image OU du code HTML
-    if (!v.imageUrl && !v.htmlCode) {
-      ctx.addIssue({ code: 'custom', path: ['imageUrl'], message: 'Fournir une image ou du code HTML' })
+    // Une créative doit être une image, une vidéo OU du code HTML
+    if (!v.imageUrl && !v.videoUrl && !v.htmlCode) {
+      ctx.addIssue({ code: 'custom', path: ['imageUrl'], message: 'Fournir une image, une vidéo ou du code HTML' })
     }
     if (v.startsAt && v.endsAt && v.endsAt < v.startsAt) {
       ctx.addIssue({ code: 'custom', path: ['endsAt'], message: 'La fin de diffusion doit suivre le début' })
@@ -57,6 +58,7 @@ export async function POST(request: Request) {
       slotId: data.slotId,
       advertiserId: data.advertiserId ?? null,
       imageUrl: data.imageUrl ?? null,
+      videoUrl: data.videoUrl ?? null,
       htmlCode: data.htmlCode ?? null,
       linkUrl: data.linkUrl ?? null,
       weight: data.weight ?? 1,

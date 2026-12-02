@@ -268,6 +268,7 @@ export function serializeCreative(c: CreativeRow) {
     advertiserName: c.advertiser?.name ?? null,
     name: c.name,
     imageUrl: c.imageUrl,
+    videoUrl: c.videoUrl,
     htmlCode: c.htmlCode,
     linkUrl: c.linkUrl,
     weight: c.weight,
