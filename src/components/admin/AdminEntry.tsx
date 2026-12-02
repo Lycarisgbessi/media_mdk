@@ -15,6 +15,7 @@ import { LoginView } from '@/components/public/LoginView'
 export default function AdminEntry() {
   const session = useAppStore((s) => s.session)
   const setSession = useAppStore((s) => s.setSession)
+  const setSessionLoaded = useAppStore((s) => s.setSessionLoaded)
   const [loaded, setLoaded] = useState(false)
 
   useEffect(() => {
@@ -28,13 +29,21 @@ export default function AdminEntry() {
       .get<{ user: import('@/lib/types').UserPayload | null }>('/api/auth/me')
       .then((res) => {
         setSession(res.user)
+        setSessionLoaded(true)
         setLoaded(true)
       })
       .catch(() => {
         setSession(null)
+        setSessionLoaded(true)
         setLoaded(true)
       })
-  }, [setSession])
+  }, [setSession, setSessionLoaded])
+
+  // Connexion effectuée sur cette page : AdminShell exige un indicateur de
+  // session chargée — on le synchronise dès qu'une session apparaît.
+  useEffect(() => {
+    if (session) setSessionLoaded(true)
+  }, [session, setSessionLoaded])
 
   if (!loaded) {
     return (
