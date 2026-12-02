@@ -58,7 +58,7 @@ async function main() {
   const pwd = hashPassword(DEMO_PASSWORD)
   const admin = await db.user.create({
     data: {
-      email: 'admin@media.fr', passwordHash: pwd, firstName: 'Amina', lastName: 'Diallo',
+      email: 'admin@mdkguinee.info', passwordHash: pwd, firstName: 'Amina', lastName: 'Diallo',
       role: 'admin', twofaEnabled: true,
       bio: 'Administratrice de la plateforme.',
       lastLoginAt: hoursAgo(2),
@@ -1120,7 +1120,7 @@ La rentrée culturelle s'annonce riche : cinq expositions majeures ouvrent leurs
 
   console.log('✅ Seed terminé.')
   console.log(`   Articles : ${articlesSeed.length} | Audio : ${audioSeed.length} | Vidéos : ${videosSeed.length} | Directs : 3`)
-  console.log(`   Connexion démo : admin@media.fr / ${DEMO_PASSWORD} (2FA : code démo 246810)`)
+  console.log(`   Connexion démo : admin@mdkguinee.info / ${DEMO_PASSWORD} (2FA : code démo 246810)`)
 }
 
 main()

@@ -17,7 +17,7 @@ import { useToast } from '@/hooks/use-toast'
 import type { UserPayload } from '@/lib/types'
 
 const DEMO_ACCOUNTS =
-  'admin@media.fr / redaction@media.fr / journaliste@media.fr / fm@media.fr / tv@media.fr / moderation@media.fr / pub@media.fr'
+  'admin@mdkguinee.info / redaction@media.fr / journaliste@media.fr / fm@media.fr / tv@media.fr / moderation@media.fr / pub@media.fr'
 
 export function LoginView() {
   const setSession = useAppStore((s) => s.setSession)

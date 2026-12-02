@@ -41,7 +41,7 @@ Mot de passe commun : `media2026` — code 2FA de démo : `246810`
 
 | E-mail | Rôle |
 |---|---|
-| `admin@media.fr` | Administrateur |
+| `admin@mdkguinee.info` | Administrateur |
 | `redaction@media.fr` | Rédacteur en chef |
 | `journaliste@media.fr` | Journaliste |
 | `fm@media.fr` | Producteur audio |
