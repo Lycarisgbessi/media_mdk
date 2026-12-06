@@ -70,7 +70,7 @@ model Category {
   name            String
   slug            String   @unique
   description     String?
-  color           String   @default("#0E7C3F")
+  color           String   @default("#0A0A0A")
   icon            String? // nom d'icône lucide
   imageUrl        String? // Cloudinary en prod
   order           Int      @default(0)
