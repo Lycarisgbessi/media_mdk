@@ -15,6 +15,7 @@ import { errMessage, PageHeader, SectionCard } from './admin-ui'
 
 export default function AdminAccount() {
   const session = useAppStore((s) => s.session)
+  const setSession = useAppStore((s) => s.setSession)
   const { toast } = useToast()
 
   const [current, setCurrent] = useState('')
@@ -39,7 +40,18 @@ export default function AdminAccount() {
     setBusy(true)
     try {
       await api.post('/api/auth/change-password', { currentPassword: current, newPassword: next })
-      toast({ title: 'Mot de passe modifié', description: 'Utilisez-le à votre prochaine connexion.' })
+      // Sécurité : toutes les sessions de ce compte viennent d'être révoquées
+      // côté serveur — on purge le cookie local et on retourne à la connexion.
+      try {
+        await api.post('/api/auth/logout')
+      } catch {
+        // la session est déjà invalide
+      }
+      setSession(null)
+      toast({
+        title: 'Mot de passe modifié',
+        description: 'Vos sessions ont été déconnectées. Reconnectez-vous avec le nouveau mot de passe.',
+      })
       setCurrent('')
       setNext('')
       setConfirm('')

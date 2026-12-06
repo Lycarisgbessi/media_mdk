@@ -67,6 +67,12 @@ export function createSessionToken(userId: string): string {
 }
 
 export function verifySessionToken(token: string): string | null {
+  const meta = verifySessionTokenMeta(token)
+  return meta ? meta.userId : null
+}
+
+/** Renvoie l'utilisateur ET la date d'émission du token (pour la révocation). */
+export function verifySessionTokenMeta(token: string): { userId: string; issuedAt: number } | null {
   const parts = token.split('.')
   if (parts.length !== 3) return null
   const [userId, expiry, signature] = parts
@@ -76,7 +82,7 @@ export function verifySessionToken(token: string): string | null {
   const b = Buffer.from(expected, 'hex')
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null
   if (Number(expiry) < Date.now()) return null
-  return userId
+  return { userId, issuedAt: Number(expiry) - SESSION_TTL_MS }
 }
 
 export async function setSessionCookie(userId: string): Promise<void> {
@@ -99,11 +105,16 @@ export async function getSessionUser() {
   const cookieStore = await cookies()
   const token = cookieStore.get(SESSION_COOKIE)?.value
   if (!token) return null
-  const userId = verifySessionToken(token)
-  if (!userId) return null
+  const meta = verifySessionTokenMeta(token)
+  if (!meta) return null
   const user = await db.user.findFirst({
-    where: { id: userId, status: 'active', deletedAt: null },
+    where: { id: meta.userId, status: 'active', deletedAt: null },
   })
+  if (!user) return null
+  // Révocation côté serveur : une session émise avant la date de révocation
+  // (logout, changement de mot de passe…) est refusée même si le cookie
+  // signé n'a pas expiré.
+  if (user.sessionsRevokedAt && meta.issuedAt < user.sessionsRevokedAt.getTime()) return null
   return user
 }
 

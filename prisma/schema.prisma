@@ -32,6 +32,9 @@ model User {
   bio          String?
   status       String    @default("active") // active | suspended
   twofaEnabled Boolean   @default(false)
+  // Toutes les sessions émises avant cette date sont invalidées
+  // (déconnexion, changement de mot de passe — révocation côté serveur).
+  sessionsRevokedAt DateTime?
   lastLoginAt  DateTime?
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt

@@ -3,6 +3,7 @@
 // =====================================================================
 
 import { clearSessionCookie, getSessionUser, logAudit } from '@/lib/auth'
+import { db } from '@/lib/db'
 import { ok } from '@/app/api/_lib/helpers'
 
 export const dynamic = 'force-dynamic'
@@ -16,6 +17,9 @@ export async function POST() {
     } catch {
       // la déconnexion ne doit jamais échouer à cause de l'audit
     }
+    // Révocation côté serveur : toute session de cet utilisateur émise avant
+    // maintenant devient invalide (un cookie volé ou copié ne survit pas).
+    await db.user.update({ where: { id: user.id }, data: { sessionsRevokedAt: new Date() } })
   }
   await clearSessionCookie()
   return ok({ ok: true })

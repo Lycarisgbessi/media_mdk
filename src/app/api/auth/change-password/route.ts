@@ -45,7 +45,7 @@ export async function POST(request: Request) {
 
   await db.user.update({
     where: { id: row.id },
-    data: { passwordHash: hashPassword(newPassword) },
+    data: { passwordHash: hashPassword(newPassword), sessionsRevokedAt: new Date() },
   })
   await logAudit(user, 'update', 'user_password', row.id, {})
 
