@@ -7,14 +7,14 @@
 //  - l'import de l'image à la une ;
 //  - toute image gérée dans l'espace pro (créatives pub, couvertures…).
 //
-// Les fichiers sont stockés dans ./uploads (hors public) et servis par
-// la route /api/files/<nom> — aucune exposition directe du disque,
-// aucun type non maîtrisé (SVG refusé : risque XSS).
+// Les fichiers sont stockés en base PostgreSQL (model StoredFile) et
+// servis par la route /api/files/<nom> — compatible avec l'hébergement
+// serverless (Vercel), où le disque est en lecture seule. Aucune
+// exposition directe, aucun type non maîtrisé (SVG refusé : risque XSS).
 // =====================================================================
 
 import crypto from 'crypto'
-import fs from 'fs/promises'
-import path from 'path'
+import { db } from '@/lib/db'
 import { getSessionUser } from '@/lib/auth'
 import { apiError, ok } from '../_lib/helpers'
 
@@ -30,8 +30,6 @@ const MIME_EXT: Record<string, string> = {
   'image/gif': 'gif',
   'image/avif': 'avif',
 }
-
-export const UPLOAD_DIR = path.join(process.cwd(), 'uploads')
 
 export async function POST(req: Request) {
   // Tout membre du staff connecté peut téléverser une image
@@ -62,9 +60,8 @@ export async function POST(req: Request) {
 
   const name = `${Date.now().toString(36)}-${crypto.randomUUID()}.${ext}`
   try {
-    const buffer = Buffer.from(await file.arrayBuffer())
-    await fs.mkdir(UPLOAD_DIR, { recursive: true })
-    await fs.writeFile(path.join(UPLOAD_DIR, name), buffer)
+    const data = Buffer.from(await file.arrayBuffer())
+    await db.storedFile.create({ data: { name, mime: file.type, size: file.size, data } })
   } catch {
     return apiError('Stockage du fichier impossible', 500)
   }

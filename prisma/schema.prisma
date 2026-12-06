@@ -397,6 +397,17 @@ model SiteSetting {
   value String // JSON
 }
 
+// Fichiers téléversés (images d'articles, couvertures, créatives pub…).
+// Stockage en base : compatible avec l'hébergement serverless (Vercel),
+// où le système de fichiers est en lecture seule.
+model StoredFile {
+  name      String   @id // nom généré unique par /api/upload
+  mime      String
+  size      Int
+  data      Bytes
+  createdAt DateTime @default(now())
+}
+
 model TypographyOption {
   id        String  @id @default(uuid())
   name      String
