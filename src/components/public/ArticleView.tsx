@@ -133,28 +133,41 @@ export function ArticleView({ slug }: { slug: string }) {
   const [shareOpen, setShareOpen] = useState(false)
   const [neighbors, setNeighbors] = useState<{ prev: ArticleNeighbor | null; next: ArticleNeighbor | null }>({ prev: null, next: null })
 
-  // ---- Chargement de l'article ----
+  // ---- Chargement de l'article (avec réessais : un hoquet réseau ne doit
+  // pas afficher « introuvable » à un visiteur arrivant d'un lien partagé) ----
   useEffect(() => {
     let cancelled = false
+    let timer: ReturnType<typeof setTimeout> | null = null
     setLoading(true)
     setNotFound(false)
     setArticle(null)
     setNeighbors({ prev: null, next: null })
-    api
-      .get<{ article: ArticlePayload; next: ArticleNeighbor | null; prev: ArticleNeighbor | null }>(`/api/articles/${encodeURIComponent(slug)}`)
-      .then((res) => {
-        if (cancelled) return
-        setArticle(res.article)
-        setNeighbors({ prev: res.prev ?? null, next: res.next ?? null })
-        setLoading(false)
-      })
-      .catch(() => {
-        if (cancelled) return
-        setNotFound(true)
-        setLoading(false)
-      })
+
+    const load = (attempt: number) => {
+      api
+        .get<{ article: ArticlePayload; next: ArticleNeighbor | null; prev: ArticleNeighbor | null }>(`/api/articles/${encodeURIComponent(slug)}`)
+        .then((res) => {
+          if (cancelled) return
+          setArticle(res.article)
+          setNeighbors({ prev: res.prev ?? null, next: res.next ?? null })
+          setLoading(false)
+        })
+        .catch(() => {
+          if (cancelled) return
+          if (attempt < 2) {
+            timer = setTimeout(() => {
+              if (!cancelled) load(attempt + 1)
+            }, 1500 * (attempt + 1))
+          } else {
+            setNotFound(true)
+            setLoading(false)
+          }
+        })
+    }
+    load(0)
     return () => {
       cancelled = true
+      if (timer) clearTimeout(timer)
     }
   }, [slug])
 
