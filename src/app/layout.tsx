@@ -15,6 +15,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://www.mdkguinee.info"),
   title: {
     default: "MDK Guinée — L'info qui nous rapproche",
     template: "%s | MDK Guinée",
@@ -28,6 +29,23 @@ export const metadata: Metadata = {
     capable: true,
     title: "MDK Guinée",
     statusBarStyle: "black-translucent",
+  },
+  // Aperçu de partage (WhatsApp, Facebook, X, Telegram…) de la page d'accueil.
+  openGraph: {
+    type: "website",
+    locale: "fr_FR",
+    url: "https://www.mdkguinee.info",
+    siteName: "MDK Guinée",
+    title: "MDK Guinée — L'info qui nous rapproche",
+    description:
+      "Toute l'actualité en articles, podcasts (FM) et reportages vidéo (TV). Actualités, économie, culture, sport, société.",
+    images: [{ url: "/og-default.png", width: 1200, height: 630, alt: "MDK Guinée" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "MDK Guinée — L'info qui nous rapproche",
+    description: "Toute l'actualité en articles, podcasts (FM) et reportages vidéo (TV).",
+    images: ["/og-default.png"],
   },
   icons: {
     icon: [

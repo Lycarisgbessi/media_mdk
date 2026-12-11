@@ -506,6 +506,7 @@ export function ArticleView({ slug }: { slug: string }) {
         title={article.title}
         contentType="article"
         contentId={article.id}
+        path={`/article/${article.slug}`}
       />
     </div>
   )

@@ -40,6 +40,9 @@ interface SharePanelProps {
   title: string
   contentType: string
   contentId: string
+  /** Chemin canonique du contenu (ex. /article/<slug>) : sert d'URL de
+   *  partage pour que l'aperçu des réseaux montre le contenu lui-même. */
+  path?: string
 }
 
 interface Channel {
@@ -61,14 +64,14 @@ const CHANNELS: Channel[] = [
 
 const VISUAL_CHANNELS = new Set(['instagram', 'tiktok'])
 
-/** URL de la page courante enrichie d'UTM (application mono-page). */
-function buildUrl(origin: string, source: string): string {
-  return `${origin}/?utm_source=${encodeURIComponent(source)}&utm_medium=social&utm_campaign=share`
+/** URL du contenu partagé (chemin canonique) enrichie d'UTM. */
+function buildUrl(origin: string, source: string, path = '/'): string {
+  return `${origin}${path}?utm_source=${encodeURIComponent(source)}&utm_medium=social&utm_campaign=share`
 }
 
 /** Lien de partage propre à chaque canal. */
-function shareLink(channel: string, origin: string, title: string): string {
-  const url = encodeURIComponent(buildUrl(origin, channel))
+function shareLink(channel: string, origin: string, title: string, path = '/'): string {
+  const url = encodeURIComponent(buildUrl(origin, channel, path))
   const text = encodeURIComponent(title)
   switch (channel) {
     case 'facebook':
@@ -165,17 +168,17 @@ function drawShareVisual(siteName: string, title: string): string | null {
   ctx.fillRect(0, 1150, 1080, 110)
   ctx.fillStyle = '#14181A'
   ctx.font = 'bold 46px Arial, Helvetica, sans-serif'
-  ctx.fillText((siteName || 'MÉDIA').toUpperCase(), 70, 1216)
+  ctx.fillText((siteName || 'MDK Guinée').toUpperCase(), 70, 1216)
   ctx.textAlign = 'right'
-  ctx.fillText('media.fr', 1010, 1216)
+  ctx.fillText('mdkguinee.info', 1010, 1216)
   ctx.textAlign = 'left'
 
   return canvas.toDataURL('image/png')
 }
 
-export function SharePanel({ open, onOpenChange, title, contentType, contentId }: SharePanelProps) {
+export function SharePanel({ open, onOpenChange, title, contentType, contentId, path = '/' }: SharePanelProps) {
   const { toast } = useToast()
-  const siteName = useAppStore((s) => s.settings?.siteName) || 'MÉDIA'
+  const siteName = useAppStore((s) => s.settings?.siteName) || 'MDK Guinée'
   const [origin, setOrigin] = useState('')
   const [copied, setCopied] = useState(false)
   const [canNativeShare, setCanNativeShare] = useState(false)
@@ -214,7 +217,7 @@ export function SharePanel({ open, onOpenChange, title, contentType, contentId }
       }
       return
     }
-    const link = shareLink(channel.key, origin || 'https://media.fr', title)
+    const link = shareLink(channel.key, origin || 'https://www.mdkguinee.info', title, path)
     trackShare(channel.key)
     if (channel.key === 'email') {
       window.location.href = link
@@ -224,7 +227,7 @@ export function SharePanel({ open, onOpenChange, title, contentType, contentId }
   }
 
   const handleCopy = async () => {
-    const url = buildUrl(origin, 'copie')
+    const url = buildUrl(origin, 'copie', path)
     try {
       await navigator.clipboard.writeText(url)
       setCopied(true)
@@ -238,7 +241,7 @@ export function SharePanel({ open, onOpenChange, title, contentType, contentId }
 
   const handleNativeShare = async () => {
     try {
-      await navigator.share({ title, url: buildUrl(origin, 'natif') })
+      await navigator.share({ title, url: buildUrl(origin, 'natif', path) })
       trackShare('natif')
     } catch {
       // partage annulé par l'utilisateur
