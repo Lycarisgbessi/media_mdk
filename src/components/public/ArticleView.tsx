@@ -9,6 +9,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft,
+  ArrowRight,
   CalendarDays,
   ChevronLeft,
   Clock3,
@@ -20,7 +21,17 @@ import {
 import { api } from '@/lib/api-client'
 import { useAppStore } from '@/lib/store'
 import { drivePlayableUrl, formatDate, markdownToHtml } from '@/lib/helpers'
+import { cn } from '@/lib/utils'
 import type { ArticlePayload, TypographyOptionPayload } from '@/lib/types'
+
+/** Voisin chronologique (plus ancien / plus récent) pour la navigation balayée. */
+interface ArticleNeighbor {
+  slug: string
+  title: string
+  coverImageUrl: string | null
+  publishedAt: string | null
+  category: { name: string; color: string } | null
+}
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Separator } from '@/components/ui/separator'
@@ -120,6 +131,7 @@ export function ArticleView({ slug }: { slug: string }) {
   const [fonts, setFonts] = useState<TypographyOptionPayload[]>([])
   const [related, setRelated] = useState<ArticlePayload[]>([])
   const [shareOpen, setShareOpen] = useState(false)
+  const [neighbors, setNeighbors] = useState<{ prev: ArticleNeighbor | null; next: ArticleNeighbor | null }>({ prev: null, next: null })
 
   // ---- Chargement de l'article ----
   useEffect(() => {
@@ -127,11 +139,13 @@ export function ArticleView({ slug }: { slug: string }) {
     setLoading(true)
     setNotFound(false)
     setArticle(null)
+    setNeighbors({ prev: null, next: null })
     api
-      .get<{ article: ArticlePayload }>(`/api/articles/${encodeURIComponent(slug)}`)
+      .get<{ article: ArticlePayload; next: ArticleNeighbor | null; prev: ArticleNeighbor | null }>(`/api/articles/${encodeURIComponent(slug)}`)
       .then((res) => {
         if (cancelled) return
         setArticle(res.article)
+        setNeighbors({ prev: res.prev ?? null, next: res.next ?? null })
         setLoading(false)
       })
       .catch(() => {
@@ -249,13 +263,48 @@ export function ArticleView({ slug }: { slug: string }) {
       : null,
   )
 
+  const rootRef = useRef<HTMLDivElement>(null)
+
+  // ---- Balayage horizontal (mobile) : passage à l'article plus récent
+  // (swipe vers la gauche) ou plus ancien (vers la droite). Le geste doit
+  // être net et horizontal pour ne pas entrer en conflit avec le défilement
+  // vertical de la page.
+  useEffect(() => {
+    const el = rootRef.current
+    if (!el) return
+    let startX = 0
+    let startY = 0
+    let startT = 0
+    const onStart = (e: TouchEvent) => {
+      const t = e.changedTouches[0]
+      startX = t.clientX
+      startY = t.clientY
+      startT = Date.now()
+    }
+    const onEnd = (e: TouchEvent) => {
+      const t = e.changedTouches[0]
+      const dx = t.clientX - startX
+      const dy = t.clientY - startY
+      if (Date.now() - startT > 900) return
+      if (Math.abs(dx) < 70 || Math.abs(dy) > 60 || Math.abs(dx) < 1.8 * Math.abs(dy)) return
+      if (dx < 0 && neighbors.next) navigate({ name: 'article', slug: neighbors.next.slug })
+      else if (dx > 0 && neighbors.prev) navigate({ name: 'article', slug: neighbors.prev.slug })
+    }
+    el.addEventListener('touchstart', onStart, { passive: true })
+    el.addEventListener('touchend', onEnd, { passive: true })
+    return () => {
+      el.removeEventListener('touchstart', onStart)
+      el.removeEventListener('touchend', onEnd)
+    }
+  }, [article, neighbors, navigate])
+
   if (loading) return <ArticleSkeleton />
   if (notFound || !article) return <NotFound label="Article introuvable" />
 
   const commentsEnabled = settings?.commentsEnabled !== false && article.commentsOpen
 
   return (
-    <div className="pb-16">
+    <div className="pb-16" ref={rootRef}>
       <article className="mx-auto max-w-3xl px-4 pt-6 sm:px-6">
         <Breadcrumb
           items={[
@@ -403,6 +452,9 @@ export function ArticleView({ slug }: { slug: string }) {
         <div className="mt-8">
           <AdSlotView slot="article_bottom" minHeight={90} />
         </div>
+
+        {/* ---- Navigation balayée : article plus ancien / plus récent ---- */}
+        <ArticleNeighbors prev={neighbors.prev} next={neighbors.next} />
       </article>
 
       {/* ---- Articles liés ---- */}
@@ -456,5 +508,100 @@ export function ArticleView({ slug }: { slug: string }) {
         contentId={article.id}
       />
     </div>
+  )
+}
+
+// =====================================================================
+// Navigation balayée : accès direct aux voisins chronologiques en plus du
+// geste de balayage — l'article plus ancien à gauche, le plus récent à droite.
+// =====================================================================
+
+function ArticleNeighbors({ prev, next }: { prev: ArticleNeighbor | null; next: ArticleNeighbor | null }) {
+  const navigate = useAppStore((s) => s.navigate)
+  if (!prev && !next) return null
+  return (
+    <nav aria-label="Articles voisins" className="mt-8 border-t pt-6">
+      <p className="mb-3 flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
+        Balayez l’écran ou choisissez
+        <span className="h-0.5 flex-1 bg-border" aria-hidden="true" />
+      </p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {prev ? (
+          <NeighborCard
+            label="Plus ancien"
+            direction="prev"
+            neighbor={prev}
+            onClick={() => navigate({ name: 'article', slug: prev.slug })}
+          />
+        ) : (
+          <div className="hidden sm:block" aria-hidden="true" />
+        )}
+        {next ? (
+          <NeighborCard
+            label="Plus récent"
+            direction="next"
+            neighbor={next}
+            onClick={() => navigate({ name: 'article', slug: next.slug })}
+          />
+        ) : (
+          <div className="hidden sm:block" aria-hidden="true" />
+        )}
+      </div>
+    </nav>
+  )
+}
+
+function NeighborCard({
+  label,
+  direction,
+  neighbor,
+  onClick,
+}: {
+  label: string
+  direction: 'prev' | 'next'
+  neighbor: ArticleNeighbor
+  onClick: () => void
+}) {
+  const isPrev = direction === 'prev'
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        'group flex min-h-[84px] items-center gap-3 rounded-xl border bg-card p-3 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-marque',
+        isPrev ? 'sm:order-1' : 'sm:order-2',
+      )}
+      aria-label={`${label} : ${neighbor.title}`}
+    >
+      {neighbor.coverImageUrl ? (
+        <img
+          src={neighbor.coverImageUrl}
+          alt=""
+          loading="lazy"
+          className="h-14 w-20 shrink-0 rounded-lg object-cover"
+          onError={(e) => { e.currentTarget.style.display = 'none' }}
+        />
+      ) : (
+        <span
+          className="flex h-14 w-20 shrink-0 items-center justify-center rounded-lg bg-marque-clair text-marque dark:bg-marque/15 dark:text-jaune"
+          aria-hidden="true"
+        >
+          {isPrev ? <ArrowLeft className="h-5 w-5" /> : <ArrowRight className="h-5 w-5" />}
+        </span>
+      )}
+      <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
+        <span className="flex items-center gap-1 text-[10px] font-black uppercase tracking-widest text-rouge">
+          {isPrev ? <ArrowLeft className="h-3 w-3" aria-hidden="true" /> : null}
+          {label}
+          {!isPrev ? <ArrowRight className="h-3 w-3" aria-hidden="true" /> : null}
+        </span>
+        <span className="line-clamp-2 text-sm font-semibold leading-snug group-hover:text-marque group-hover:underline">
+          {neighbor.title}
+        </span>
+        {neighbor.publishedAt ? (
+          <span className="text-[11px] text-muted-foreground">{formatDate(neighbor.publishedAt)}</span>
+        ) : null}
+      </span>
+    </button>
   )
 }

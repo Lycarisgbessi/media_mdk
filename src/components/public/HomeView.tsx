@@ -26,7 +26,7 @@ import type {
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ContentCard } from '@/components/public/ContentCard'
-import { FeaturedBlock } from '@/components/public/FeaturedBlock'
+import { FeaturedCarousel } from '@/components/public/FeaturedCarousel'
 import { MostReadBlock } from '@/components/public/MostReadBlock'
 import { AdSlotView } from '@/components/public/AdSlotView'
 
@@ -462,7 +462,7 @@ export function HomeView() {
         return (
           <section key={block.id} aria-label={block.title || BLOCK_DEFAULT_TITLES.featured}>
             <SectionTitle title={block.title || BLOCK_DEFAULT_TITLES.featured} />
-            <FeaturedBlock articles={data.featured} />
+            <FeaturedCarousel articles={data.featured} />
           </section>
         )
 

@@ -31,6 +31,14 @@ import {
 
 export const dynamic = 'force-dynamic'
 
+interface NeighborPayload {
+  slug: string
+  title: string
+  coverImageUrl: string | null
+  publishedAt: Date | null
+  category: { name: string; color: string } | null
+}
+
 // ---------------------------------------------------------------------
 // GET — détail ; accepte un id (UUID) ou un slug
 // ---------------------------------------------------------------------
@@ -60,7 +68,43 @@ export async function GET(req: Request, ctx: { params: Promise<{ slug: string }>
     article = { ...article, views: article.views + 1 }
   }
 
-  return ok({ article: serializeArticle(article) })
+  // ---- Voisins pour la navigation balayée ----
+  // next = article publié le plus récent après celui-ci ; prev = le plus
+  // ancien avant lui (ordre chronologique du fil d'actualité).
+  let next: NeighborPayload | null = null
+  let prev: NeighborPayload | null = null
+  if (isPublished && article.publishedAt) {
+    const neighborSelect = {
+      slug: true,
+      title: true,
+      coverImageUrl: true,
+      publishedAt: true,
+      category: { select: { name: true, color: true } },
+    } satisfies Prisma.ArticleSelect
+    const baseWhere: Prisma.ArticleWhereInput = {
+      deletedAt: null,
+      status: 'published',
+      id: { not: article.id },
+    }
+    const [newer, older] = await Promise.all([
+      db.article.findFirst({
+        where: { ...baseWhere, publishedAt: { gt: article.publishedAt } },
+        orderBy: { publishedAt: 'asc' },
+        select: neighborSelect,
+      }),
+      db.article.findFirst({
+        where: { ...baseWhere, publishedAt: { lt: article.publishedAt } },
+        orderBy: { publishedAt: 'desc' },
+        select: neighborSelect,
+      }),
+    ])
+    const toNeighbor = (a: (typeof newer) | (typeof older)): NeighborPayload | null =>
+      a ? { slug: a.slug, title: a.title, coverImageUrl: a.coverImageUrl, publishedAt: a.publishedAt, category: a.category } : null
+    next = toNeighbor(newer)
+    prev = toNeighbor(older)
+  }
+
+  return ok({ article: serializeArticle(article), next, prev })
 }
 
 // ---------------------------------------------------------------------
